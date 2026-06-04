@@ -17,6 +17,7 @@ cd backend && docker compose -p pettrust up -d
 # Frontend
 cd web && npm run dev        # proxies /api → localhost:8002
 cd web && npm run build
+cd web && npm run test       # vitest
 ```
 
 ## Architecture
@@ -51,10 +52,14 @@ backend/app/
 
 API 8002, PG 5435, Redis 6382
 
+## Differentiated Features
+
+- **PriceComparison** (`web/src/components/PriceComparison.tsx`): multi-hospital side-by-side comparison table with lowest-price highlighting
+- **Price search + stats**: min/median/max with hospital ranking
+- **Dispute AI**: AI-powered dispute assessment
+
 ## Extension Points
 
-- Add cities: seed more hospitals in `auth.py` seed data
-- Add procedures: extend price seed in `auth.py`
 - UGC prices: add `POST /prices/report` with user-submitted price data
 - Insurance: add provider comparison API
 - Crawler: add scheduled crawler for hospital price data
