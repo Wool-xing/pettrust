@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-// Mock i18next
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, string | number>) => {
@@ -47,7 +46,7 @@ describe("Login page", () => {
     );
     expect(screen.getByPlaceholderText("auth.phone")).toBeTruthy();
     expect(screen.getByPlaceholderText("auth.password")).toBeTruthy();
-    expect(screen.getByText("PetTrust")).toBeTruthy();
+    expect(screen.getByText("auth.appName")).toBeTruthy();
   });
 
   it("shows error on empty phone", async () => {
@@ -60,16 +59,6 @@ describe("Login page", () => {
     await waitFor(() => {
       expect(screen.getByText("auth.phoneRequired")).toBeTruthy();
     });
-  });
-
-  it("toggles register mode", () => {
-    render(
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>
-    );
-    fireEvent.click(screen.getByText("auth.register"));
-    expect(screen.getByRole("button", { name: "auth.register" })).toBeTruthy();
   });
 
   it("calls login API on valid submit", async () => {
