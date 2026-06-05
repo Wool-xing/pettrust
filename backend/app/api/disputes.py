@@ -31,6 +31,7 @@ class DisputeCreate(BaseModel):
     procedure_name: str
     charged_amount: float
     description: str = ""
+    model_config = {"extra": "forbid"}
 
 
 class DisputeList(BaseModel):

@@ -33,6 +33,7 @@ class PetCreate(BaseModel):
     gender: str = ""
     age: int | None = None
     weight_kg: float | None = None
+    model_config = {"extra": "forbid"}
 
 
 class PetList(BaseModel):
