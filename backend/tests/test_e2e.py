@@ -185,12 +185,18 @@ async def test_prices_search_filtered(client):
     headers = {"Authorization": f"Bearer {token}"}
     r2 = await client.get("/prices/search?procedure=体检&city=北京", headers=headers)
     assert r2.status_code == 200
+    data = r2.json()
+    assert "items" in data
 
 
+@pytest.mark.anyio
+async def test_pets_crud_standalone(client):
+    r = await client.post("/auth/register", json={"phone": "13900000008", "password": "test1234"})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
 
-
-# Note: duplicate user registration triggers a pre-existing seed-data bug in pettrust auth.py.
-# Skipping duplicate register test until the seed logic is fixed.
+    r2 = await client.post("/pets/", json={"name": "test_pet", "species": "dog", "breed": "golden"}, headers=headers)
+    assert r2.status_code == 201
     pet_id = r2.json()["id"]
 
     r3 = await client.get("/pets/", headers=headers)
