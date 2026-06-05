@@ -35,6 +35,7 @@ async def seed_demo_hospitals(db: AsyncSession):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+    model_config = {"extra": "forbid"}
 
 
 @router.post("/refresh")
@@ -153,16 +154,18 @@ async def ensure_demo_user(db: AsyncSession):
 
 
 class RegisterRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15)
+    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\d+$")
     password: str = Field(..., min_length=8, max_length=128)
     email: str | None = Field(default=None, max_length=255)
     full_name: str = ""
+    model_config = {"extra": "forbid"}
 
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15)
+    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\d+$")
     email: str | None = Field(default=None, max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
+    model_config = {"extra": "forbid"}
 
 
 class AuthResponse(BaseModel):
@@ -287,6 +290,7 @@ async def google_callback(request: Request, code: str = Query(""), db: AsyncSess
 
 class EmailVerifyRequest(BaseModel):
     email: str = Field(..., max_length=255)
+    model_config = {"extra": "forbid"}
 
 
 @router.post("/send-verification")
