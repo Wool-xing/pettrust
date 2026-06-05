@@ -242,3 +242,65 @@ async def test_dashboard(client):
     assert "hospital_count" in data
     assert "price_record_count" in data
     assert isinstance(data["hospital_count"], int)
+
+# ── Auth: refresh, logout, GDPR, me ──
+
+@pytest.mark.anyio
+async def test_refresh_token_flow(client):
+    r = await client.post("/auth/register", json={"phone": "13899999901", "password": "test1234"})
+    assert r.status_code == 200
+    refresh = r.json()["refresh_token"]
+    r2 = await client.post("/auth/refresh", json={"refresh_token": refresh})
+    assert r2.status_code == 200
+    assert "access_token" in r2.json()
+
+@pytest.mark.anyio
+async def test_refresh_reuse_rejected(client):
+    r = await client.post("/auth/register", json={"phone": "13899999902", "password": "test1234"})
+    refresh = r.json()["refresh_token"]
+    await client.post("/auth/refresh", json={"refresh_token": refresh})
+    r2 = await client.post("/auth/refresh", json={"refresh_token": refresh})
+    assert r2.status_code in (401, 400)
+
+@pytest.mark.anyio
+async def test_logout_invalidates_token(client):
+    r = await client.post("/auth/register", json={"phone": "13899999903", "password": "test1234"})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    await client.post("/auth/logout", headers=headers)
+    r2 = await client.get("/hospitals/", headers=headers)
+    assert r2.status_code == 401
+
+@pytest.mark.anyio
+async def test_gdpr_export(client):
+    r = await client.post("/auth/register", json={"phone": "13899999904", "password": "test1234"})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    r2 = await client.get("/auth/me/export", headers=headers)
+    assert r2.status_code == 200
+    assert "user" in r2.json()
+
+@pytest.mark.anyio
+async def test_gdpr_delete_account(client):
+    r = await client.post("/auth/register", json={"phone": "13899999905", "password": "test1234"})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    await client.delete("/auth/me", headers=headers)
+    r2 = await client.get("/hospitals/", headers=headers)
+    assert r2.status_code == 401
+
+@pytest.mark.anyio
+async def test_empty_refresh_token(client):
+    r = await client.post("/auth/refresh", json={"refresh_token": ""})
+    assert r.status_code in (401, 400, 422)
+
+@pytest.mark.anyio
+async def test_invalid_refresh_token(client):
+    r = await client.post("/auth/refresh", json={"refresh_token": "not.a.valid.token"})
+    assert r.status_code in (401, 400)
+
+@pytest.mark.anyio
+async def test_health_check(client):
+    r = await client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"

@@ -16,8 +16,9 @@ export const auth = {
 };
 export const hospitals = {
   list: (params?: Record<string, string>) =>
-    request("GET", "/hospitals/" + (params ? "?" + new URLSearchParams(params).toString() : "")).then((r: any) => r.items || r),
-  get: (id: string) => request("GET", `/hospitals/${id}`),
+    request("GET", "/hospitals/" + (params ? "?" + new URLSearchParams(params).toString() : "")),
+  get: (id: string) =>
+    request("GET", "/hospitals/?search=" + encodeURIComponent(id)).then((r: any) => (r.items || [])[0] || null),
 };
 export const prices = { search: (params: Record<string, string>) => request("GET", "/prices/search?" + new URLSearchParams(params).toString()), compare: (ids: string, procedure: string, species: string) => request("GET", `/prices/compare?ids=${ids}&procedure=${encodeURIComponent(procedure)}&species=${encodeURIComponent(species)}`) };
 export const pets = { list: () => request("GET", "/pets/"), create: (data: Record<string, unknown>) => request("POST", "/pets/", data), delete: (id: string) => request("DELETE", `/pets/${id}`) };
