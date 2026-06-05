@@ -20,7 +20,7 @@ services:
     ports:
       - "8002:8000"
     environment:
-      PETTRUST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/pettrust
+      PETTRUST_DATABASE_URL: ${PETTRUST_DATABASE_URL:-sqlite+aiosqlite:///./demo.db}
       PETTRUST_REDIS_URL: redis://redis:6379/0
       PETTRUST_SECRET_KEY: ${PETTRUST_SECRET_KEY:-}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
