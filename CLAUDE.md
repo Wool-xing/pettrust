@@ -33,9 +33,9 @@ backend/app/
 │   ├── pets.py            # /pets/ CRUD + medical history
 │   ├── disputes.py        # /disputes/ submit + AI assessment
 │   └── dashboard.py       # /dashboard/ summary
-├── models/__init__.py     # 8 tables: User, PetHospital, PriceRecord, Pet, DisputeCase, InsuranceProduct, Claim
-├── core/                  # database.py + security.py (bcrypt + JWT)
-└── services/              # ai_client.py, dispute_ai.py
+├── models/__init__.py     # 7 tables: User, PetHospital, PriceRecord, Pet, DisputeCase, InsuranceProduct, Claim
+├── core/                  # database, security, middleware, limiter, logging, context, _shared_path
+└── services/              # ai_client, dispute_ai, price_compare, advanced_pet_tools, pet_health_tracker
 ```
 
 ## Data Models
