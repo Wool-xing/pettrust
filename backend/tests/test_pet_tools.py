@@ -107,3 +107,27 @@ class TestCalculateReputation:
             [], []
         )
         assert "score" in result
+
+
+class TestCompareInsurance:
+    def test_compare_insurance_dog(self):
+        from app.services.advanced_pet_tools import compare_insurance
+        result = compare_insurance({"species":"dog","age":3}, 2000.0)
+        assert "plans" in result
+
+    def test_compare_insurance_cat(self):
+        from app.services.advanced_pet_tools import compare_insurance
+        result = compare_insurance({"species":"cat","age":1}, 1000.0)
+        assert "plans" in result
+
+class TestCalculateWellness:
+    def test_wellness_basic(self):
+        from app.services.advanced_pet_tools import calculate_wellness
+        result = calculate_wellness({"species":"dog","name":"Buddy"}, [], [])
+        assert "score" in result
+
+    def test_wellness_with_data(self):
+        from app.services.advanced_pet_tools import calculate_wellness
+        result = calculate_wellness({"species":"cat","name":"Kitty"}, [], [{"name":"Rabies","date":"2026-01-01"}])
+        assert "score" in result
+
