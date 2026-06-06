@@ -38,7 +38,13 @@ async def lifespan(app: FastAPI):
     async with async_session() as db:
         if os.getenv("SEED_DEMO_DATA", "1" if settings.environment == "development" else "0") == "1":
             await auth.ensure_demo_user(db)
+            if settings.environment == "development":
+                import logging as _log
+                _log.getLogger(__name__).info(
+                    "Demo account: phone=%s password=%s", settings.demo_phone, settings.demo_password
+                )
     yield
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -76,14 +82,25 @@ async def add_api_version(request: Request, call_next):
 
 
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    first_error = exc.errors()[0] if exc.errors() else {}
+    loc = first_error.get("loc", ["body"])
+    field = str(loc[-1]) if isinstance(loc[-1], int) else loc[-1]
+    msg = first_error.get("msg", "Invalid input")
+    return JSONResponse(status_code=422, content={"detail": f"{field}: {msg}"} if field != "body" else {"detail": msg})
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logging.getLogger(__name__).exception("Unhandled error: %s", exc)
+    rid = get_request_id()
+    logging.getLogger(__name__).exception("Unhandled error [%s]: %s", rid, exc)
     return JSONResponse(
         status_code=500,
-        content={"detail": t("errors.internal")},
+        content={"detail": t("errors.internal"), "request_id": rid},
     )
 
 

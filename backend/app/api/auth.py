@@ -6,7 +6,7 @@ import logging
 import secrets
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +14,7 @@ from app.core._shared_path import setup_shared_path
 setup_shared_path()
 from _shared.i18n import t
 
+from app.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
 from app.core.security import decode_access_token, hash_password, verify_password, create_access_token, create_refresh_token, decode_refresh_token, add_to_blacklist, _token_remaining_seconds
@@ -141,11 +142,13 @@ async def update_currency_pref(request: Request, data: CurrencyPref, db: AsyncSe
 
 
 async def ensure_demo_user(db: AsyncSession):
-    """Create demo user at startup if not exists."""
-    existing = (await db.execute(select(User).where(User.phone == "13800000000"))).scalars().first()
+    """Create admin user at startup if credentials configured via env vars."""
+    if not settings.demo_phone or not settings.demo_password:
+        return
+    existing = (await db.execute(select(User).where(User.phone == settings.demo_phone))).scalars().first()
     if existing:
         return
-    user = User(phone="13800000000", hashed_password=hash_password("demo1234"), full_name="铲屎官")
+    user = User(phone=settings.demo_phone, hashed_password=hash_password(settings.demo_password), full_name="铲屎官")
     db.add(user)
     await db.flush()
     await db.commit()
@@ -154,15 +157,22 @@ async def ensure_demo_user(db: AsyncSession):
 
 
 class RegisterRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\+?\d+$")
+    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\+?[a-zA-Z0-9]+$")
     password: str = Field(..., min_length=8, max_length=128)
     email: str | None = Field(default=None, max_length=255)
     full_name: str = ""
     model_config = {"extra": "forbid"}
 
+    @field_validator("password")
+    @classmethod
+    def password_complexity(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one letter and one digit")
+        return v
+
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\+?\d+$")
+    phone: str
     email: str | None = Field(default=None, max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
     model_config = {"extra": "forbid"}

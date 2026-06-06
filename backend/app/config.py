@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     dashscope_api_key: str = ""
     redis_password: str = ""
     environment: str = "development"
+    demo_phone: str = ""
+    demo_password: str = ""
 
     model_config = {"env_prefix": "PETTRUST_", "env_file": ".env"}
 

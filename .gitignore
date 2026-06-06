@@ -35,3 +35,6 @@ dist/
 
 # Docker
 .dockerignore
+coverage.json
+
+*.pyc
