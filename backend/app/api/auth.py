@@ -6,7 +6,7 @@ import logging
 import secrets
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -159,6 +159,13 @@ class RegisterRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     full_name: str = ""
     model_config = {"extra": "forbid"}
+
+    @field_validator("password")
+    @classmethod
+    def password_complexity(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("Password must contain at least one letter and one digit")
+        return v
 
 
 class LoginRequest(BaseModel):
