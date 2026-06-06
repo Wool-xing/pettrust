@@ -14,6 +14,7 @@ from app.core._shared_path import setup_shared_path
 setup_shared_path()
 from _shared.i18n import t
 
+from app.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
 from app.core.security import decode_access_token, hash_password, verify_password, create_access_token, create_refresh_token, decode_refresh_token, add_to_blacklist, _token_remaining_seconds
@@ -145,7 +146,7 @@ async def ensure_demo_user(db: AsyncSession):
     existing = (await db.execute(select(User).where(User.phone == "13800000000"))).scalars().first()
     if existing:
         return
-    user = User(phone="13800000000", hashed_password=hash_password("demo1234"), full_name="铲屎官")
+    user = User(phone=settings.demo_phone, hashed_password=hash_password(settings.demo_password), full_name="铲屎官")
     db.add(user)
     await db.flush()
     await db.commit()
