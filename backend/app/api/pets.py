@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.api.deps import get_current_user
-from app.models import User, Pet, PriceRecord, DisputeCase
+from app.models import User, Pet, PriceRecord, DisputeCase, PetHospital
 from app.services.pet_health_tracker import build_health_timeline, get_vaccination_schedule, get_health_score
 from app.services.advanced_pet_tools import estimate_treatment_cost, calculate_reputation, compare_insurance, calculate_wellness
 

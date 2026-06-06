@@ -304,3 +304,99 @@ async def test_health_check(client):
     r = await client.get("/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
+
+# ── More coverage tests ──
+
+@pytest.mark.anyio
+async def test_hospital_get_by_id(client):
+    r = await client.get("/hospitals/?page_size=1")
+    items = r.json().get("items", [])
+    if items:
+        r2 = await client.get(f"/hospitals/{items[0]['id']}")
+        assert r2.status_code == 200
+
+@pytest.mark.anyio
+async def test_prices_compare(client, auth_headers):
+    r = await client.get("/hospitals/?page_size=2", headers=auth_headers)
+    ids = [h["id"] for h in r.json().get("items", [])[:2]]
+    if len(ids) >= 2:
+        r2 = await client.get(f"/prices/compare?ids={ids[0]},{ids[1]}&procedure=vaccination&species=cat", headers=auth_headers)
+        assert r2.status_code == 200
+
+@pytest.mark.anyio
+async def test_pet_timeline_self(client):
+    r = await client.post("/auth/register", json={"phone":"13910000010","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.post("/pets/", json={"name":"TimelinePet","species":"dog","breed":"Lab","gender":"male","weight_kg":20}, headers=h)
+    pid = r2.json()["id"]
+    r3 = await client.get(f"/pets/{pid}/timeline", headers=h)
+    assert r3.status_code == 200
+
+@pytest.mark.anyio
+async def test_pet_insurance_self(client):
+    r = await client.post("/auth/register", json={"phone":"13910000011","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.post("/pets/", json={"name":"InsuredPet","species":"cat","breed":"Persian","gender":"female","weight_kg":4}, headers=h)
+    pid = r2.json()["id"]
+    r3 = await client.get(f"/pets/{pid}/insurance", headers=h)
+    assert r3.status_code == 200
+
+@pytest.mark.anyio
+async def test_pet_wellness_self(client):
+    r = await client.post("/auth/register", json={"phone":"13910000012","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.post("/pets/", json={"name":"WellPet","species":"cat","breed":"Siamese","gender":"female","weight_kg":3.5}, headers=h)
+    pid = r2.json()["id"]
+    r3 = await client.get(f"/pets/{pid}/wellness", headers=h)
+    assert r3.status_code == 200
+
+@pytest.mark.anyio
+async def test_register_duplicate(client):
+    r = await client.post("/auth/register", json={"phone":"13910000001","password":"test1234"})
+    assert r.status_code == 200
+    r2 = await client.post("/auth/register", json={"phone":"13910000001","password":"test1234"})
+    assert r2.status_code == 400
+
+@pytest.mark.anyio
+async def test_wrong_password(client):
+    r = await client.post("/auth/register", json={"phone":"13910000002","password":"test1234"})
+    r2 = await client.post("/auth/login", json={"phone":"13910000002","password":"wrongpassword"})
+    assert r2.status_code == 401
+
+@pytest.mark.anyio
+async def test_search_hospitals_by_district(client, auth_headers):
+    r = await client.get("/hospitals/?city=北京&page_size=5", headers=auth_headers)
+    assert r.status_code == 200
+
+@pytest.mark.anyio
+async def test_pagination_beyond_range(client, auth_headers):
+    r = await client.get("/hospitals/?page=99999&page_size=10", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["items"] == []
+
+@pytest.mark.anyio
+async def test_disputes_list_empty(client):
+    r = await client.post("/auth/register", json={"phone":"13910000003","password":"test1234"})
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    r2 = await client.get("/disputes/", headers=headers)
+    assert r2.status_code == 200
+
+@pytest.mark.anyio
+async def test_prices_search_no_results(client, auth_headers):
+    r = await client.get("/prices/search?procedure=NONEXISTENT_PROCEDURE_XYZ&city=Atlantis", headers=auth_headers)
+    assert r.status_code == 200
+
+@pytest.mark.anyio
+async def test_cost_estimate_unknown_procedure(client, auth_headers):
+    r = await client.get("/prices/cost-estimate?procedures=unknown_proc&species=cat", headers=auth_headers)
+    assert r.status_code == 200
+
+@pytest.mark.anyio
+async def test_price_ranking_all(client, auth_headers):
+    r = await client.get("/prices/ranking?procedure=体检", headers=auth_headers)
+    assert r.status_code == 200
+
