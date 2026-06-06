@@ -484,5 +484,5 @@ async def test_register_invalid_phone(client):
 @pytest.mark.anyio
 async def test_login_invalid_phone(client):
     r = await client.post("/auth/login", json={"phone":"abc","password":"test1234"})
-    assert r.status_code == 401
+    assert r.status_code == 422
 
