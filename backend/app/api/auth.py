@@ -142,8 +142,10 @@ async def update_currency_pref(request: Request, data: CurrencyPref, db: AsyncSe
 
 
 async def ensure_demo_user(db: AsyncSession):
-    """Create demo user at startup if not exists."""
-    existing = (await db.execute(select(User).where(User.phone == "13800000000"))).scalars().first()
+    """Create admin user at startup if credentials configured via env vars."""
+    if not settings.demo_phone or not settings.demo_password:
+        return
+    existing = (await db.execute(select(User).where(User.phone == settings.demo_phone))).scalars().first()
     if existing:
         return
     user = User(phone=settings.demo_phone, hashed_password=hash_password(settings.demo_password), full_name="铲屎官")
