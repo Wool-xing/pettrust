@@ -400,3 +400,72 @@ async def test_price_ranking_all(client, auth_headers):
     r = await client.get("/prices/ranking?procedure=体检", headers=auth_headers)
     assert r.status_code == 200
 
+
+@pytest.mark.anyio
+async def test_currency_get(client):
+    r = await client.post("/auth/register", json={"phone":"13920000001","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.get("/auth/me/currency", headers=h)
+    assert r2.status_code == 200
+
+@pytest.mark.anyio
+async def test_currency_put(client):
+    r = await client.post("/auth/register", json={"phone":"13920000002","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.put("/auth/me/currency", json={"preferred_currency":"USD"}, headers=h)
+    assert r2.status_code == 200
+
+@pytest.mark.anyio
+async def test_email_verify_token(client):
+    r = await client.post("/auth/register", json={"phone":"13920000003","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.post("/auth/verify-email", json={"token":"fake-token-12345"}, headers=h)
+    assert r2.status_code in (200, 400, 404)
+
+@pytest.mark.anyio
+async def test_google_authorize(client):
+    r = await client.get("/auth/google/authorize")
+    assert r.status_code == 501
+
+@pytest.mark.anyio
+async def test_google_callback(client):
+    r = await client.get("/auth/google/callback?code=test")
+    assert r.status_code == 501
+
+@pytest.mark.anyio
+async def test_register_with_email(client):
+    r = await client.post("/auth/register", json={"phone":"13920000004","password":"test1234","email":"test@example.com","full_name":"TestUser"})
+    assert r.status_code == 200
+
+@pytest.mark.anyio
+async def test_login_with_email(client):
+    r = await client.post("/auth/register", json={"phone":"13920000005","password":"test1234","email":"login@test.com"})
+    r2 = await client.post("/auth/login", json={"phone":"13920000005","password":"test1234"})
+    assert r2.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_prices_search_no_filter(client, auth_headers):
+    r = await client.get("/prices/search", headers=auth_headers)
+    assert r.status_code == 200
+
+@pytest.mark.anyio
+async def test_dispute_create_minimal(client):
+    r = await client.post("/auth/register", json={"phone":"13930000001","password":"test1234"})
+    token = r.json()["access_token"]
+    h = {"Authorization": f"Bearer {token}"}
+    r2 = await client.post("/disputes/", json={"hospital_id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","procedure_name":"X光","charged_amount":500.0,"description":"价格过高"}, headers=h)
+    assert r2.status_code in (200, 201)
+    did = r2.json()["id"]
+    r3 = await client.get(f"/disputes/{did}", headers=h)
+    assert r3.status_code == 200
+
+@pytest.mark.anyio
+async def test_hospitals_paginated(client, auth_headers):
+    r = await client.get("/hospitals/?page=1&page_size=3", headers=auth_headers)
+    assert r.status_code == 200
+    assert len(r.json()["items"]) <= 3
+
