@@ -36,6 +36,15 @@ class PetCreate(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+class PetUpdate(BaseModel):
+    name: str | None = None
+    breed: str | None = None
+    gender: str | None = None
+    age: int | None = None
+    weight_kg: float | None = None
+    model_config = {"extra": "forbid"}
+
+
 class PetList(BaseModel):
     items: list[PetOut]
     total: int
@@ -52,6 +61,21 @@ async def create_pet(data: PetCreate, user: User = Depends(get_current_user), db
     pet = Pet(owner_id=user.id, **data.model_dump())
     db.add(pet)
     await db.flush()
+    await db.commit()
+    await db.refresh(pet)
+    return pet
+
+
+@router.put("/{pet_id}", response_model=PetOut)
+async def update_pet(pet_id: str, data: PetUpdate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    pet = (await db.execute(select(Pet).where(Pet.id == pet_id, Pet.owner_id == user.id))).scalars().first()
+    if not pet:
+        raise HTTPException(status_code=404, detail=t("errors.pet_not_found"))
+    if data.name is not None: pet.name = data.name
+    if data.breed is not None: pet.breed = data.breed
+    if data.gender is not None: pet.gender = data.gender
+    if data.age is not None: pet.age = data.age
+    if data.weight_kg is not None: pet.weight_kg = data.weight_kg
     await db.commit()
     await db.refresh(pet)
     return pet
