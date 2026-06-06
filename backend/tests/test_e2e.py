@@ -469,3 +469,20 @@ async def test_hospitals_paginated(client, auth_headers):
     assert r.status_code == 200
     assert len(r.json()["items"]) <= 3
 
+
+@pytest.mark.anyio
+async def test_login_missing_fields(client):
+    r = await client.post("/auth/login", json={})
+    assert r.status_code == 422
+
+
+@pytest.mark.anyio
+async def test_register_invalid_phone(client):
+    r = await client.post("/auth/register", json={"phone":"abc","password":"test1234"})
+    assert r.status_code == 422
+
+@pytest.mark.anyio
+async def test_login_invalid_phone(client):
+    r = await client.post("/auth/login", json={"phone":"abc","password":"test1234"})
+    assert r.status_code == 422
+
